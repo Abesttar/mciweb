@@ -155,51 +155,40 @@ export default function RaportPage() {
             // 3. Tabel Nilai
             const startY = height - 173; // Posisi Y baris pertama
             const rowHeight = 16; // Jarak antar baris
-            const maxGradeRows = 20;
+            const maxGradeRows = 21; // Template memiliki 21 baris nilai
 
-            // Kolom 1: Tanggal
             const xTanggal = 32;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(formatDate(allEntries[i].date), xTanggal, i, startY, rowHeight);
-
-            // Kolom 2: Bab
             const xBab = 116.5;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].chapter, xBab, i, startY, rowHeight);
-
-            // Kolom 3: Deskripsi Nilai / Keterangan
             const xKet = 159;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].remarks || 'Nilai harian', xKet, i, startY, rowHeight);
-
-            // Kolom 4: Kosa Kata / Kotoba
             const xKotoba = 294;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kotoba ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKotoba, i, startY, rowHeight);
-
-            // Kolom 5: Huruf Kanji
             const xKanji = 365;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kanji ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKanji, i, startY, rowHeight);
-
-            // Kolom 6: Tata Bahasa / Bunpou
             const xBunpou = 444;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.bunpou ?? (allEntries[i].type === 'weekly' ? '-' : ''), xBunpou, i, startY, rowHeight);
-
-            // Kolom 7: Mendengarkan / Choukai
             const xChoukai = 535;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.choukai ?? (allEntries[i].type === 'weekly' ? '-' : ''), xChoukai, i, startY, rowHeight);
-
-            // Kolom 8: Percakapan / Kaiwa
             const xKaiwa = 623;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kaiwa ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKaiwa, i, startY, rowHeight);
-
-            // Kolom 9: Sikap
             const xSikap = 696;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.sikap ?? (allEntries[i].type === 'weekly' ? '-' : ''), xSikap, i, startY, rowHeight);
-
-            // Kolom 10: Total Score (Angka)
             const xTotal = 755;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i] && allEntries[i].score) tulisKolom(allEntries[i].score, xTotal, i, startY, rowHeight);
-
-            // Kolom 11: Grade Letter (Huruf Bobot Merah)
             const xGradeLetter = 811;
-            for (let i = 0; i < maxGradeRows; i++) if (allEntries[i] && allEntries[i].grade_letter) tulisKolom(allEntries[i].grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+
+            const rowCount = Math.min(allEntries.length, maxGradeRows);
+            for (let i = 0; i < rowCount; i++) {
+                const entry = allEntries[i];
+                const weeklyFallback = entry.type === 'weekly' ? '-' : '';
+                tulisKolom(formatDate(entry.date), xTanggal, i, startY, rowHeight);
+                tulisKolom(entry.chapter, xBab, i, startY, rowHeight);
+                tulisKolom(entry.remarks || 'Nilai harian', xKet, i, startY, rowHeight);
+                tulisKolom(entry.components?.kotoba ?? weeklyFallback, xKotoba, i, startY, rowHeight);
+                tulisKolom(entry.components?.kanji ?? weeklyFallback, xKanji, i, startY, rowHeight);
+                tulisKolom(entry.components?.bunpou ?? weeklyFallback, xBunpou, i, startY, rowHeight);
+                tulisKolom(entry.components?.choukai ?? weeklyFallback, xChoukai, i, startY, rowHeight);
+                tulisKolom(entry.components?.kaiwa ?? weeklyFallback, xKaiwa, i, startY, rowHeight);
+                tulisKolom(entry.components?.sikap ?? weeklyFallback, xSikap, i, startY, rowHeight);
+                if (entry.score !== null && entry.score !== undefined && entry.score !== '') {
+                    tulisKolom(entry.score, xTotal, i, startY, rowHeight);
+                }
+                if (entry.grade_letter) {
+                    tulisKolom(entry.grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+                }
+            }
 
             // 4a. Ujian Tingkatan - NILAI ANGKA (Bold)
             if (examGrade) {
@@ -274,46 +263,38 @@ export default function RaportPage() {
             // 3. Tabel Nilai JFT
             const startY = height - 181.8; // Posisi Y baris pertama
             const rowHeight = 16; // Jarak antar baris
+            const maxGradeRows = 21; // Template memiliki 21 baris nilai
 
-            // Kolom 1: Tanggal
             const xTanggal = 32;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(formatDate(allEntries[i].date), xTanggal, i, startY, rowHeight);
-
-            // Kolom 2: Deskripsi Nilai / Keterangan
             const xKet = 110;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].remarks || 'Nilai harian', xKet, i, startY, rowHeight);
-
-            // Kolom 3: Kosa Kata / Kotoba
             const xKotoba = 274;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kotoba ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKotoba, i, startY, rowHeight);
-
-            // Kolom 4: Huruf Kanji
             const xKanji = 346;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kanji ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKanji, i, startY, rowHeight);
-
-            // Kolom 5: Tata Bahasa / Bunpou
             const xBunpou = 428;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.bunpou ?? (allEntries[i].type === 'weekly' ? '-' : ''), xBunpou, i, startY, rowHeight);
-
-            // Kolom 6: Mendengarkan / Choukai
             const xChoukai = 524;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.choukai ?? (allEntries[i].type === 'weekly' ? '-' : ''), xChoukai, i, startY, rowHeight);
-
-            // Kolom 7: Percakapan / Kaiwa
             const xKaiwa = 619;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kaiwa ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKaiwa, i, startY, rowHeight);
-
-            // Kolom 8: Sikap
             const xSikap = 696;
-            for (let i = 0; i < 20; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.sikap ?? (allEntries[i].type === 'weekly' ? '-' : ''), xSikap, i, startY, rowHeight);
-
-            // Kolom 9: Total Score (Angka)
             const xTotal = 755;
-            for (let i = 0; i < 20; i++) if (allEntries[i] && allEntries[i].score) tulisKolom(allEntries[i].score, xTotal, i, startY, rowHeight);
-
-            // Kolom 10: Grade Letter (Huruf Bobot Merah)
             const xGradeLetter = 810;
-            for (let i = 0; i < 20; i++) if (allEntries[i] && allEntries[i].grade_letter) tulisKolom(allEntries[i].grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+
+            const rowCount = Math.min(allEntries.length, maxGradeRows);
+            for (let i = 0; i < rowCount; i++) {
+                const entry = allEntries[i];
+                const weeklyFallback = entry.type === 'weekly' ? '-' : '';
+                tulisKolom(formatDate(entry.date), xTanggal, i, startY, rowHeight);
+                tulisKolom(entry.remarks || 'Nilai harian', xKet, i, startY, rowHeight);
+                tulisKolom(entry.components?.kotoba ?? weeklyFallback, xKotoba, i, startY, rowHeight);
+                tulisKolom(entry.components?.kanji ?? weeklyFallback, xKanji, i, startY, rowHeight);
+                tulisKolom(entry.components?.bunpou ?? weeklyFallback, xBunpou, i, startY, rowHeight);
+                tulisKolom(entry.components?.choukai ?? weeklyFallback, xChoukai, i, startY, rowHeight);
+                tulisKolom(entry.components?.kaiwa ?? weeklyFallback, xKaiwa, i, startY, rowHeight);
+                tulisKolom(entry.components?.sikap ?? weeklyFallback, xSikap, i, startY, rowHeight);
+                if (entry.score !== null && entry.score !== undefined && entry.score !== '') {
+                    tulisKolom(entry.score, xTotal, i, startY, rowHeight);
+                }
+                if (entry.grade_letter) {
+                    tulisKolom(entry.grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+                }
+            }
 
             // 4a. Ujian Tingkatan - NILAI ANGKA (Bold)
             if (examGrade) {
@@ -388,38 +369,32 @@ export default function RaportPage() {
             // 3. Tabel Nilai Kaiwa
             const startY = height - 183; // Posisi Y baris pertama (diukur dari template PNG)
             const rowHeight = 15.9; // Jarak antar baris (14.41pt baris + 1.48pt border = 15.89pt)
+            const maxGradeRows = 21; // Template memiliki 21 baris nilai
 
-            // Kolom 1: Tanggal
             const xTanggal = 32.5;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(formatDate(allEntries[i].date), xTanggal, i, startY, rowHeight);
-
-            // Kolom 2: Deskripsi Nilai / Keterangan
             const xKet = 112;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].remarks || 'Nilai harian', xKet, i, startY, rowHeight);
-
-            // Kolom 3: Perkenalan / Jikoshoukai
             const xPerkenalan = 310;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.jikoshoukai ?? (allEntries[i].type === 'weekly' ? '-' : ''), xPerkenalan, i, startY, rowHeight);
-
-            // Kolom 4: Karangan / Sakubun
             const xKarangan = 453;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.sakubun ?? (allEntries[i].type === 'weekly' ? '-' : ''), xKarangan, i, startY, rowHeight);
-
-            // Kolom 5: Percakapan / Kaiwa
             const xPercakapan = 595;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.kaiwa ?? (allEntries[i].type === 'weekly' ? '-' : ''), xPercakapan, i, startY, rowHeight);
-
-            // Kolom 6: Sikap
             const xSikap = 695;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].components?.sikap ?? (allEntries[i].type === 'weekly' ? '-' : ''), xSikap, i, startY, rowHeight);
-
-            // Kolom 7: Total / Bobot
             const xTotal = 755;
-            for (let i = 0; i < 17; i++) if (allEntries[i]) tulisKolom(allEntries[i].score ?? '-', xTotal, i, startY, rowHeight);
-
-            // Kolom 8: Grade Letter (Huruf Bobot Merah)
             const xGradeLetter = 810;
-            for (let i = 0; i < 17; i++) if (allEntries[i] && allEntries[i].grade_letter) tulisKolom(allEntries[i].grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+
+            const rowCount = Math.min(allEntries.length, maxGradeRows);
+            for (let i = 0; i < rowCount; i++) {
+                const entry = allEntries[i];
+                const weeklyFallback = entry.type === 'weekly' ? '-' : '';
+                tulisKolom(formatDate(entry.date), xTanggal, i, startY, rowHeight);
+                tulisKolom(entry.remarks || 'Nilai harian', xKet, i, startY, rowHeight);
+                tulisKolom(entry.components?.jikoshoukai ?? weeklyFallback, xPerkenalan, i, startY, rowHeight);
+                tulisKolom(entry.components?.sakubun ?? weeklyFallback, xKarangan, i, startY, rowHeight);
+                tulisKolom(entry.components?.kaiwa ?? weeklyFallback, xPercakapan, i, startY, rowHeight);
+                tulisKolom(entry.components?.sikap ?? weeklyFallback, xSikap, i, startY, rowHeight);
+                tulisKolom(entry.score ?? '-', xTotal, i, startY, rowHeight);
+                if (entry.grade_letter) {
+                    tulisKolom(entry.grade_letter, xGradeLetter, i, startY, rowHeight, letterColor);
+                }
+            }
 
             // 5a. Tanda Tangan - NAMA PENGAJAR
             const ttdPengajarX = 735; const ttdPengajarY = 21;
