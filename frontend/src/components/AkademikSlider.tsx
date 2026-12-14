@@ -229,8 +229,11 @@ function SlideRaport({ enrollments }: { enrollments: any[] }) {
         <div className="space-y-3">
             {enrollments.map((enr: any) => {
                 const isPublished = !!enr.raport_published_at;
-                const studyClass  = enr.study_classes?.[0] || enr.studyClass;
-                const classId     = studyClass?.id || enr.batch_id;
+                const studyClass = enr.latest_grade?.study_class
+                    || enr.study_classes?.find((item: any) => !item.is_archived)
+                    || enr.studyClass;
+                const classId = studyClass?.id;
+                const teacherName = studyClass?.teacher?.user?.name || enr.batch?.teacher?.user?.name;
                 return (
                     <div key={enr.id} className={`p-4 rounded-xl border transition-colors group ${isPublished ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-800/50 dark:bg-emerald-900/10' : 'border-gray-100 dark:border-gray-700/50 bg-gray-50 dark:bg-gray-800/50'}`}>
                         <div className="flex items-start justify-between gap-3">
@@ -239,7 +242,7 @@ function SlideRaport({ enrollments }: { enrollments: any[] }) {
                                     {enr.batch?.name || 'Kelas'}
                                 </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                    {enr.batch?.teacher?.user?.name ? `Sensei: ${enr.batch.teacher.user.name}` : ''}
+                                    {teacherName ? `Sensei: ${teacherName}` : ''}
                                 </p>
                                 {isPublished && (
                                     <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
@@ -248,7 +251,7 @@ function SlideRaport({ enrollments }: { enrollments: any[] }) {
                                     </p>
                                 )}
                             </div>
-                            {isPublished ? (
+                            {isPublished && classId ? (
                                 <Link
                                     href={`/dashboard/classes/${classId}/raport/${enr.id}`}
                                     className="shrink-0 flex items-center gap-1 text-xs font-semibold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
@@ -257,7 +260,8 @@ function SlideRaport({ enrollments }: { enrollments: any[] }) {
                                 </Link>
                             ) : (
                                 <span className="shrink-0 flex items-center gap-1 text-xs font-medium text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-lg">
-                                    <Lock className="w-3.5 h-3.5" /> Belum Terbit
+                                    <Lock className="w-3.5 h-3.5" />
+                                    {isPublished ? 'Kelas belum tersedia' : 'Belum Terbit'}
                                 </span>
                             )}
                         </div>

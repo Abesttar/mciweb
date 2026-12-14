@@ -25,6 +25,8 @@ export default function RaportPage() {
     const [loading, setLoading] = useState(true);
     const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
     const [publishing, setPublishing] = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [isMobile, setIsMobile] = useState<boolean | null>(null);
 
     const fetchData = useCallback(async () => {
         try {
@@ -37,12 +39,14 @@ export default function RaportPage() {
             const gradesRes = await axios.get('/api/grades', {
                 params: { study_class_id: classId, enrollment_id: enrollmentId, per_page: 200 }
             });
-            setGrades(gradesRes.data.data);
+            const gradeData = gradesRes.data?.data ?? gradesRes.data;
+            setGrades(Array.isArray(gradeData) ? gradeData : []);
 
             const attendancesRes = await axios.get('/api/attendances', {
                 params: { enrollment_id: enrollmentId, study_class_id: classId, per_page: 200 }
             });
-            setAttendances(attendancesRes.data.data);
+            const attendanceData = attendancesRes.data?.data ?? attendancesRes.data;
+            setAttendances(Array.isArray(attendanceData) ? attendanceData : []);
         } catch (err) {
             console.error(err);
         } finally {
@@ -53,6 +57,13 @@ export default function RaportPage() {
     useEffect(() => {
         fetchData();
     }, [fetchData]);
+
+    useEffect(() => {
+        const updateViewport = () => setIsMobile(window.innerWidth < 768);
+        updateViewport();
+        window.addEventListener('resize', updateViewport);
+        return () => window.removeEventListener('resize', updateViewport);
+    }, []);
 
     const formatDate = (dateStr: string | null) => {
         if (!dateStr) return '-';
@@ -412,10 +423,10 @@ export default function RaportPage() {
         let active = true;
         let objectUrl = '';
 
-        if (!loading && studyClass && enrollment) {
+        if (isMobile === false && !loading && studyClass && enrollment) {
             generatePdfBytes().then(bytes => {
                 if (!active || !bytes) return;
-                const blob = new Blob([bytes as any], { type: 'application/pdf' });
+                const blob = new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' });
                 objectUrl = window.URL.createObjectURL(blob);
                 setPdfPreviewUrl(objectUrl);
             }).catch(err => {
@@ -427,14 +438,35 @@ export default function RaportPage() {
             active = false;
             if (objectUrl) window.URL.revokeObjectURL(objectUrl);
         };
-    }, [loading, studyClass, enrollment, generatePdfBytes]);
+    }, [isMobile, loading, studyClass, enrollment, generatePdfBytes]);
 
-    const handleDownload = () => {
-        if (!pdfPreviewUrl) return;
-        const a = document.createElement('a');
-        a.href = pdfPreviewUrl;
-        a.download = `Raport_${enrollment?.student?.user?.name || 'Siswa'}.pdf`;
-        a.click();
+    const handleDownload = async () => {
+        setDownloading(true);
+        try {
+            let url = pdfPreviewUrl;
+            if (!url) {
+                const bytes = await generatePdfBytes();
+                if (!bytes) return;
+                const blob = new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' });
+                url = window.URL.createObjectURL(blob);
+            }
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Raport_${enrollment?.student?.user?.name || 'Siswa'}.pdf`;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (url !== pdfPreviewUrl) {
+                window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+            }
+        } catch (err) {
+            console.error('Error downloading raport PDF', err);
+            toast.error('PDF tidak dapat dibuat. Silakan coba lagi.');
+        } finally {
+            setDownloading(false);
+        }
     };
 
     const handlePublishRaport = async () => {
@@ -469,9 +501,23 @@ export default function RaportPage() {
         );
     }
 
+    const reportGrades = grades
+        .filter((grade: any) => grade.type === 'daily' || grade.type === 'weekly')
+        .sort((a: any, b: any) => {
+            const dateOrder = (a.date || '').localeCompare(b.date || '');
+            return dateOrder || (parseInt(a.chapter, 10) || 0) - (parseInt(b.chapter, 10) || 0);
+        });
+    const examGrade = grades.find((grade: any) => grade.type === 'level_exam');
+    const attendanceStats = {
+        Hadir: attendances.filter((attendance: any) => attendance.status === 'Hadir').length,
+        Sakit: attendances.filter((attendance: any) => attendance.status === 'Sakit').length,
+        Izin: attendances.filter((attendance: any) => attendance.status === 'Izin').length,
+        Alpa: attendances.filter((attendance: any) => attendance.status === 'Alpa').length,
+    };
+
     return (
-        <div className="bg-gray-100 min-h-screen py-8">
-            <div className="max-w-[297mm] mx-auto mb-4 flex justify-between px-4 flex-wrap gap-2">
+        <div className="bg-gray-100 min-h-screen py-4 sm:py-8">
+            <div className="max-w-[297mm] mx-auto mb-4 flex justify-between px-3 sm:px-4 flex-wrap gap-2">
                 <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="w-4 h-4 mr-2" /> Kembali</Button>
                 <div className="flex items-center gap-2">
                     {/* Tombol Terbitkan Raport - hanya untuk Sensei */}
@@ -490,22 +536,92 @@ export default function RaportPage() {
                                     : <><Send className="w-4 h-4 mr-2" /> Terbitkan ke Siswa</>}
                         </Button>
                     )}
-                    <Button onClick={handleDownload} disabled={!pdfPreviewUrl} className="bg-red-700 hover:bg-red-800 text-white">
-                        {!pdfPreviewUrl ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Memuat Preview...</> : <><Download className="w-4 h-4 mr-2" /> Download PDF</>}
+                    <Button onClick={handleDownload} disabled={downloading || (isMobile === false && !pdfPreviewUrl)} className="bg-red-700 hover:bg-red-800 text-white">
+                        {downloading || (isMobile === false && !pdfPreviewUrl)
+                            ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Membuat PDF...</>
+                            : <><Download className="w-4 h-4 mr-2" /> Download PDF</>}
                     </Button>
                 </div>
             </div>
 
-            <div className="max-w-[297mm] mx-auto bg-white shadow-xl min-h-[210mm] relative flex items-center justify-center overflow-hidden border border-gray-300">
-                {pdfPreviewUrl ? (
-                    <iframe src={`${pdfPreviewUrl}#view=FitH&toolbar=0&navpanes=0`} className="absolute inset-0 w-full h-full border-none" />
-                ) : (
-                    <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
-                        <Loader2 className="w-10 h-10 animate-spin mb-2" />
-                        <span>Membangun Preview PDF...</span>
+            {isMobile ? (
+                <section className="mx-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:mx-auto sm:max-w-xl">
+                    <header className="border-b pb-4">
+                        <h1 className="text-lg font-bold text-gray-900">Rapor Hasil Belajar</h1>
+                        <dl className="mt-3 grid grid-cols-1 gap-1 text-sm text-gray-600">
+                            <div><dt className="inline font-medium">Nama siswa: </dt><dd className="inline">{enrollment.student?.user?.name || '-'}</dd></div>
+                            <div><dt className="inline font-medium">NIS: </dt><dd className="inline">{enrollment.student?.nis || '-'}</dd></div>
+                            <div><dt className="inline font-medium">Kelas: </dt><dd className="inline">{studyClass.name}</dd></div>
+                            <div><dt className="inline font-medium">Pengajar: </dt><dd className="inline">{studyClass.teacher?.user?.name || '-'}</dd></div>
+                        </dl>
+                    </header>
+
+                    <div className="grid grid-cols-4 gap-2 border-b py-4 text-center text-xs">
+                        {Object.entries(attendanceStats).map(([status, count]) => (
+                            <div key={status} className="rounded-lg bg-gray-50 p-2">
+                                <div className="font-semibold text-gray-500">{status}</div>
+                                <div className="mt-1 text-base font-bold text-gray-900">{count}</div>
+                            </div>
+                        ))}
                     </div>
-                )}
-            </div>
+
+                    {examGrade && (
+                        <div className="border-b py-4">
+                            <h2 className="font-semibold text-gray-900">Ujian Tingkatan</h2>
+                            <p className="mt-1 text-sm text-gray-600">
+                                Nilai: <strong>{examGrade.score ?? '-'}</strong>
+                                {examGrade.is_passed != null && ` · ${examGrade.is_passed ? 'Lulus' : 'Tidak Lulus'}`}
+                            </p>
+                        </div>
+                    )}
+
+                    <div className="space-y-3 pt-4">
+                        <h2 className="font-semibold text-gray-900">Nilai Harian dan Evaluasi</h2>
+                        {reportGrades.length === 0 ? (
+                            <p className="rounded-lg bg-gray-50 p-4 text-center text-sm text-gray-500">Belum ada nilai untuk kelas ini.</p>
+                        ) : reportGrades.map((grade: any) => (
+                            <article key={grade.id} className="rounded-lg border border-gray-200 p-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <h3 className="font-medium text-gray-900">
+                                            {grade.type === 'weekly' ? 'Evaluasi Mingguan' : 'Penilaian Harian'}
+                                            {grade.chapter ? ` · Bab ${grade.chapter}` : ''}
+                                        </h3>
+                                        <p className="mt-1 text-xs text-gray-500">{formatDate(grade.date)} · {grade.remarks || '-'}</p>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <div className="font-bold text-gray-900">{grade.score ?? '-'}</div>
+                                        {grade.grade_letter && <div className="text-xs font-semibold text-red-700">{grade.grade_letter}</div>}
+                                    </div>
+                                </div>
+                                {grade.components && (
+                                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                                        {Object.entries(grade.components).map(([key, value]) => (
+                                            <div key={key} className="flex justify-between gap-2 rounded bg-gray-50 px-2 py-1">
+                                                <dt className="capitalize text-gray-500">{key.replace(/_/g, ' ')}</dt>
+                                                <dd className="font-medium text-gray-800">{String(value)}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+
+                    <p className="mt-4 text-xs text-gray-500">Nilai huruf: A (90–100), B (80–89), C (70–79), D (&lt;70).</p>
+                </section>
+            ) : (
+                <div className="max-w-[297mm] mx-auto bg-white shadow-xl min-h-[210mm] relative flex items-center justify-center overflow-hidden border border-gray-300">
+                    {pdfPreviewUrl ? (
+                        <iframe title="Pratinjau rapor" src={`${pdfPreviewUrl}#view=FitH&toolbar=0&navpanes=0`} className="absolute inset-0 w-full h-full border-none" />
+                    ) : (
+                        <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
+                            <Loader2 className="w-10 h-10 animate-spin mb-2" />
+                            <span>Membangun Preview PDF...</span>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

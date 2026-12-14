@@ -42,4 +42,9 @@ class Enrollment extends Model
     {
         return $this->hasMany(Grade::class);
     }
+
+    public function latestGrade()
+    {
+        return $this->hasOne(Grade::class)->latestOfMany();
+    }
 }

@@ -211,7 +211,11 @@ class EnrollmentController extends Controller
         }
 
         $enrollments = $student->enrollments()
-            ->with(['batch.teacher.user', 'studyClasses'])
+            ->with([
+                'batch.teacher.user',
+                'studyClasses.teacher.user',
+                'latestGrade.studyClass.teacher.user',
+            ])
             ->get();
 
         return response()->json($enrollments);
