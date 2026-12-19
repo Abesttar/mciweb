@@ -30,20 +30,38 @@ export default function RaportPage() {
 
     const fetchData = useCallback(async () => {
         try {
-            const classRes = await axios.get(`/api/study-classes/${classId}`);
-            setStudyClass(classRes.data);
-
             const enrollmentsRes = await axios.get(`/api/enrollments/${enrollmentId}`);
             setEnrollment(enrollmentsRes.data);
 
             const gradesRes = await axios.get('/api/grades', {
                 params: { study_class_id: classId, enrollment_id: enrollmentId, per_page: 200 }
             });
-            const gradeData = gradesRes.data?.data ?? gradesRes.data;
-            setGrades(Array.isArray(gradeData) ? gradeData : []);
+            let gradeData = gradesRes.data?.data ?? gradesRes.data;
+            gradeData = Array.isArray(gradeData) ? gradeData : [];
+            let reportClassId = classId;
+
+            if (gradeData.length === 0) {
+                const enrollmentGradesRes = await axios.get('/api/grades', {
+                    params: { enrollment_id: enrollmentId, per_page: 200 }
+                });
+                const enrollmentGrades = enrollmentGradesRes.data?.data ?? enrollmentGradesRes.data;
+                const allGrades = Array.isArray(enrollmentGrades) ? enrollmentGrades : [];
+                const fallbackClassId = allGrades.find((grade: any) => grade.study_class_id != null)?.study_class_id;
+
+                if (fallbackClassId != null) {
+                    reportClassId = String(fallbackClassId);
+                    gradeData = allGrades.filter((grade: any) => String(grade.study_class_id) === reportClassId);
+                } else {
+                    gradeData = allGrades;
+                }
+            }
+
+            const classRes = await axios.get(`/api/study-classes/${reportClassId}`);
+            setStudyClass(classRes.data);
+            setGrades(gradeData);
 
             const attendancesRes = await axios.get('/api/attendances', {
-                params: { enrollment_id: enrollmentId, study_class_id: classId, per_page: 200 }
+                params: { enrollment_id: enrollmentId, study_class_id: reportClassId, per_page: 200 }
             });
             const attendanceData = attendancesRes.data?.data ?? attendancesRes.data;
             setAttendances(Array.isArray(attendanceData) ? attendanceData : []);
