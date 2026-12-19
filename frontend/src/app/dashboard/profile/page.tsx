@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, ChangeEvent } from 'react';
+import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Image from 'next/image';
 import axios from '@/lib/axios';
@@ -34,8 +34,20 @@ export default function ProfilePage() {
 
     // Lightbox
     const [showLightbox, setShowLightbox] = useState(false);
+    const initializedUserIdRef = useRef<number | null>(null);
 
     const userInitial = user?.name?.charAt(0)?.toUpperCase() || 'U';
+
+    useEffect(() => {
+        if (!user || initializedUserIdRef.current === user.id) return;
+
+        initializedUserIdRef.current = user.id;
+        setName(user.name || '');
+        setEmail(user.email || '');
+        setPhone(user.profile?.phone || '');
+        setAddress(user.profile?.address || '');
+        setGender(user.profile?.gender || '');
+    }, [user]);
 
     const handleUploadPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -256,8 +268,10 @@ export default function ProfilePage() {
                                                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 <option value="">Pilih Jenis Kelamin</option>
-                                                <option value="L">Laki-laki (L)</option>
-                                                <option value="P">Perempuan (P)</option>
+                                                <option value="Laki-laki">Laki-laki</option>
+                                                <option value="Perempuan">Perempuan</option>
+                                                {gender === 'L' && <option value="L">Laki-laki (L)</option>}
+                                                {gender === 'P' && <option value="P">Perempuan (P)</option>}
                                             </select>
                                         </div>
                                     </div>

@@ -89,6 +89,9 @@ class AuthController extends Controller
         $rules = [
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'sometimes|nullable|string|max:20',
+            'address' => 'sometimes|nullable|string',
+            'gender' => 'sometimes|nullable|string|max:50',
         ];
 
         // Only validate password if provided
@@ -98,6 +101,15 @@ class AuthController extends Controller
         }
 
         $validated = $request->validate($rules);
+        $hasProfileData = $request->has('phone') || $request->has('address') || $request->has('gender');
+        $student = null;
+
+        if ($hasProfileData && $user->hasRole('Siswa')) {
+            $student = $user->student;
+            if (!$student) {
+                return response()->json(['message' => 'Profil siswa tidak ditemukan.'], 404);
+            }
+        }
 
         // Update name/email
         if (isset($validated['name'])) {
@@ -114,10 +126,15 @@ class AuthController extends Controller
 
         $user->save();
 
-        if ($request->has('phone') || $request->has('address') || $request->has('gender')) {
-            $profileData = $request->only(['phone', 'address', 'gender']);
+        if ($hasProfileData) {
+            $profileData = array_intersect_key(
+                $validated,
+                array_flip(['phone', 'address', 'gender'])
+            );
             if ($user->hasRole('Sensei') && $user->teacher) {
                 $user->teacher->update($profileData);
+            } else if ($student) {
+                $student->update($profileData);
             } else if (!$user->hasRole('Siswa') && $user->staff) {
                 $user->staff->update($profileData);
             }
@@ -138,6 +155,12 @@ class AuthController extends Controller
                 'phone' => $user->teacher->phone,
                 'address' => $user->teacher->address,
                 'gender' => $user->teacher->gender,
+            ];
+        } else if ($user->hasRole('Siswa') && $user->student) {
+            $profile = [
+                'phone' => $user->student->phone,
+                'address' => $user->student->address,
+                'gender' => $user->student->gender,
             ];
         } else if (!$user->hasRole('Siswa') && $user->staff) {
             $profile = [
